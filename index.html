@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Колесо бонусів</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: святкова акція, коротко й упевнено, без зайвого
+IDEA: барабан розіграшу на ярмарку — один великий предмет у центрі
+PICTURE: колесо фортуни на весь перший екран після форми; на старті — логотип-медаль
+COLOUR and TYPE: томатно-червоне поле, біла картка, жовтий акцент; Unbounded + Manrope
+LAYOUT: одна колонка 480px по центру, кроки змінюють один одного
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#e8432e,#2a0f0b);--card:light-dark(#fff,#1d1412);--ink:light-dark(#1b1210,#fbefe9);
+--muted:light-dark(#6d5b56,#c8b3ab);--accent:#ffd84a;--red:#e8432e;--line:light-dark(#eadbd6,#3a2722)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:clamp(16px,4vw,40px) 16px 40px}
+.card{background:var(--card);border-radius:24px;padding:clamp(22px,5vw,36px);box-shadow:0 20px 50px rgba(60,10,0,.25)}
+.step{display:none}.step.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.step.on{animation:none}}
+h1,h2{font-family:Unbounded,Manrope,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(28px,7vw,40px);font-weight:800}h2{font-size:clamp(22px,5.5vw,30px);font-weight:800}
+p{margin:0 0 14px}.muted{color:var(--muted);font-size:15px}
+.logo{width:96px;height:96px;border-radius:50%;background:var(--accent);color:#1b1210;display:grid;place-items:center;
+font:800 34px Unbounded,sans-serif;margin:0 0 20px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.prizes{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px;padding:0;list-style:none}
+.prizes li{background:light-dark(#fff3cf,#3b3010);border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+ul.pts{padding-left:20px;margin:0 0 18px}ul.pts li{margin:4px 0}
+.btn{appearance:none;border:0;width:100%;min-height:56px;border-radius:16px;background:var(--red);color:#fff;
+font:800 17px Manrope,sans-serif;cursor:pointer;transition:transform .1s}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);min-height:48px;font-size:15px}
+label{display:block;font-weight:600;margin:0 0 6px;font-size:15px}
+.f{margin:0 0 16px}
+input[type=text],input[type=tel],input[type=email]{width:100%;min-height:50px;border:2px solid var(--line);border-radius:14px;
+padding:0 14px;font:16px Manrope,sans-serif;background:transparent;color:var(--ink)}
+input.bad{border-color:#d0021b}.err{color:#d0021b;font-size:13px;margin-top:4px;display:none}input.bad+.err{display:block}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--muted)}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--red)}
+.wheel{position:relative;width:min(100%,400px);aspect-ratio:1;margin:8px auto 22px}
+.wheel canvas{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 0 0 8px var(--accent),0 14px 30px rgba(0,0,0,.25);
+transition:transform 5.2s cubic-bezier(.12,.7,.08,1)}
+.pin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;
+border-right:18px solid transparent;border-top:34px solid var(--ink);filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));z-index:2}
+.hub{position:absolute;inset:39%;border-radius:50%;background:var(--card);display:grid;place-items:center;
+font:800 13px Unbounded,sans-serif;color:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.cert{border:3px dashed var(--red);border-radius:20px;padding:22px;text-align:center;margin:6px 0 18px;
+background:light-dark(#fff8e1,#2c2410)}
+.cert .sum{font:800 clamp(40px,12vw,60px)/1 Unbounded,sans-serif;color:var(--red);margin:10px 0 4px;white-space:nowrap}
+.code{display:inline-block;font:800 20px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;background:var(--card);
+border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 160px}
+.note{font-size:13px;color:var(--muted);text-align:center;margin-top:14px}
+.foot{color:#fff;opacity:.85;text-align:center;font-size:13px;margin-top:18px}
+.demo{background:var(--accent);color:#1b1210;font-size:13px;border-radius:10px;padding:8px 12px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="demo" id="demo">Демо-режим: заявки поки нікуди не надсилаються. Вставте адресу таблиці в CONFIG.ENDPOINT.</div>
+
+    <!-- КРОК 1: про нас -->
+    <section class="step on" id="s1">
+      <div class="logo" id="logo"></div>
+      <h1 id="title"></h1>
+      <p id="about"></p>
+      <ul class="pts" id="pts"></ul>
+      <p class="muted">Залиште заявку, крутіть колесо й отримайте бонус:</p>
+      <ul class="prizes" id="prizes"></ul>
+      <button class="btn" id="go">Взяти участь</button>
+    </section>
+
+    <!-- КРОК 2: форма -->
+    <section class="step" id="s2">
+      <h2>Залиште заявку</h2>
+      <p class="muted">Після цього відкриється колесо з бонусами.</p>
+      <form id="form" novalidate>
+        <div class="f"><label for="name">Ім'я та прізвище</label>
+          <input type="text" id="name" autocomplete="name"><div class="err">Вкажіть ім'я</div></div>
+        <div class="f"><label for="phone">Телефон</label>
+          <input type="tel" id="phone" autocomplete="tel" placeholder="+380 __ ___ __ __"><div class="err">Вкажіть номер у форматі +380XXXXXXXXX</div></div>
+        <div class="f"><label for="email">Email</label>
+          <input type="email" id="email" autocomplete="email" placeholder="name@mail.com"><div class="err">Перевірте email</div></div>
+        <div class="f"><label for="city">Місто</label>
+          <input type="text" id="city" autocomplete="address-level2"><div class="err">Вкажіть місто</div></div>
+        <div class="f"><label class="chk"><input type="checkbox" id="agree">
+          <span>Погоджуюсь на обробку персональних даних і умови акції</span></label>
+          <div class="err" id="agreeErr">Потрібна згода</div></div>
+        <button class="btn" type="submit" id="send">Далі — до колеса</button>
+      </form>
+    </section>
+
+    <!-- КРОК 3: колесо -->
+    <section class="step" id="s3">
+      <h2 id="hi">Крутіть колесо!</h2>
+      <p class="muted">Одна спроба на одну людину.</p>
+      <div class="wheel"><div class="pin"></div><canvas id="cv" width="800" height="800"></canvas><div class="hub">БОНУС</div></div>
+      <button class="btn" id="spin">Крутити</button>
+    </section>
+
+    <!-- КРОК 4: сертифікат -->
+    <section class="step" id="s4">
+      <h2>Вітаємо!</h2>
+      <div class="cert">
+        <div class="muted">Сертифікат для</div>
+        <div style="font-weight:800;font-size:18px" id="cName"></div>
+        <div class="sum" id="cSum"></div>
+        <div class="muted" id="cWhat"></div>
+        <div class="code" id="cCode"></div>
+        <div class="muted" style="font-size:13px" id="cDate"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="copy">Скопіювати промокод</button>
+      </div>
+      <p class="note" id="cNote"></p>
+    </section>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+{
+/* ============ НАЛАШТУВАННЯ — міняйте тут ============ */
+const CONFIG = {
+  ENDPOINT: '',                       // URL веб-застосунку Google Apps Script (див. інструкцію)
+  BRAND: 'Назва компанії',
+  LOGO_TEXT: 'НК',                    // літери в колі, якщо немає картинки
+  LOGO_URL: '',                       // або посилання на логотип (png/svg)
+  TITLE: 'Отримайте бонус до 20 000 грн на навчання',
+  ABOUT: 'Коротко про вас: хто ви, що пропонуєте і чому вам довіряють. Два-три речення.',
+  POINTS: ['Перевага або факт про компанію', 'Ще одна перевага', 'Третя перевага'],
+  CURRENCY: 'грн',
+  PRIZE_LABEL: 'бонус на участь у програмі',
+  PROMO_PREFIX: 'BONUS',
+  VALID_DAYS: 14,                     // скільки днів дійсний сертифікат
+  // Суми і ймовірності (вага — відносна частка; сума ваг не обов'язково 100)
+  PRIZES: [
+    {amount:10000, weight:55, color:'#ffd84a'},
+    {amount:15000, weight:25, color:'#ff8a3d'},
+    {amount:17000, weight:15, color:'#ffffff'},
+    {amount:20000, weight:5,  color:'#1b1210'}
+  ],
+  FOOTER: 'Умови акції: один бонус на одну людину. Бонус не обмінюється на гроші.'
+};
+/* ==================================================== */
+
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('uk-UA').replace(/ |,/g,' ');
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+               set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KEY = 'wheel_result_' + CONFIG.PROMO_PREFIX;
+
+// Заповнити тексти
+if (CONFIG.LOGO_URL){const i=new Image();i.src=CONFIG.LOGO_URL;i.alt=CONFIG.BRAND;$('logo').appendChild(i)} else $('logo').textContent=CONFIG.LOGO_TEXT;
+$('title').textContent=CONFIG.TITLE; $('about').textContent=CONFIG.ABOUT; $('foot').textContent=CONFIG.FOOTER;
+$('pts').innerHTML=''; CONFIG.POINTS.forEach(t=>{const li=document.createElement('li');li.textContent=t;$('pts').appendChild(li)});
+CONFIG.PRIZES.forEach(p=>{const li=document.createElement('li');li.textContent=fmt(p.amount)+' '+CONFIG.CURRENCY;$('prizes').appendChild(li)});
+if(!CONFIG.ENDPOINT) $('demo').style.display='block';
+
+const show = n => {document.querySelectorAll('.step').forEach(s=>s.classList.remove('on'));$('s'+n).classList.add('on');window.scrollTo({top:0,behavior:'smooth'})};
+
+// UTM / джерело
+const qs=new URLSearchParams(location.search);
+const source=['utm_source','utm_medium','utm_campaign'].map(k=>qs.get(k)).filter(Boolean).join(' / ')||document.referrer||'прямий';
+
+const lead = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+
+function send(stage, extra){
+  if(!CONFIG.ENDPOINT) return;
+  const body=JSON.stringify(Object.assign({stage, source, ua:navigator.userAgent}, lead, extra||{}));
+  try{
+    fetch(CONFIG.ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
+// Якщо вже крутив — одразу сертифікат
+const saved = store.get(KEY);
+if (saved) showCert(saved);
+
+$('go').onclick=()=>show(2);
+
+// Форма
+const phoneOk = v => /^380\d{9}$/.test(v.replace(/\D/g,'').replace(/^0(\d{9})$/,'380$1'));
+const normPhone = v => '+'+v.replace(/\D/g,'').replace(/^0(\d{9})$/,'380$1');
+$('phone').addEventListener('focus',e=>{if(!e.target.value)e.target.value='+380'});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f={name:$('name'),phone:$('phone'),email:$('email'),city:$('city')};
+  const checks={name:v=>v.trim().length>1, phone:phoneOk, email:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), city:v=>v.trim().length>1};
+  let ok=true;
+  for(const k in f){const good=checks[k](f[k].value);f[k].classList.toggle('bad',!good);if(!good&&ok){f[k].focus();ok=false}}
+  const ag=$('agree').checked; $('agreeErr').style.display=ag?'none':'block'; if(!ag)ok=false;
+  if(!ok) return;
+  Object.assign(lead,{name:f.name.value.trim(),phone:normPhone(f.phone.value),email:f.email.value.trim(),city:f.city.value.trim()});
+  send('lead');
+  $('hi').textContent=lead.name.split(' ')[0]+', крутіть колесо!';
+  show(3); drawWheel();
+});
+
+// Колесо: 8 секторів, кожна сума двічі
+const SEG = CONFIG.PRIZES.concat(CONFIG.PRIZES);
+const cv=$('cv'), ctx=cv.getContext('2d');
+function drawWheel(){
+  const W=cv.width, R=W/2, n=SEG.length, a=2*Math.PI/n;
+  ctx.clearRect(0,0,W,W);
+  SEG.forEach((p,i)=>{
+    const st=-Math.PI/2+i*a;
+    ctx.beginPath();ctx.moveTo(R,R);ctx.arc(R,R,R,st,st+a);ctx.closePath();
+    ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=4;ctx.stroke();
+    ctx.save();ctx.translate(R,R);ctx.rotate(st+a/2);
+    const dark=p.color==='#1b1210';
+    ctx.fillStyle=dark?'#ffd84a':'#1b1210';ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.font='800 50px Unbounded, Manrope, sans-serif';ctx.fillText(fmt(p.amount),R-34,0);
+    ctx.font='600 26px Manrope, sans-serif';ctx.fillText(CONFIG.CURRENCY,R-34,40);
+    ctx.restore();
+  });
+}
+if(document.fonts) document.fonts.ready.then(()=>{if($('s3').classList.contains('on'))drawWheel()});
+
+function pickIndex(){
+  const total=CONFIG.PRIZES.reduce((s,p)=>s+p.weight,0);
+  let r=Math.random()*total, prize=CONFIG.PRIZES[0];
+  for(const p of CONFIG.PRIZES){if((r-=p.weight)<0){prize=p;break}}
+  const idx=SEG.map((p,i)=>p===prize?i:-1).filter(i=>i>=0);
+  return idx[Math.floor(Math.random()*idx.length)];
+}
+function makeCode(amount){
+  const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';
+  for(let i=0;i<5;i++)s+=abc[Math.floor(Math.random()*abc.length)];
+  return CONFIG.PROMO_PREFIX+(amount/1000)+'-'+s;
+}
+
+$('spin').onclick=()=>{
+  $('spin').disabled=true; $('spin').textContent='Крутимо…';
+  const i=pickIndex(), seg=360/SEG.length;
+  const jitter=(Math.random()-.5)*seg*0.6;
+  const deg=360*7+(360-(i*seg+seg/2))+jitter;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce) cv.style.transition='transform .6s ease-out';
+  cv.style.transform='rotate('+deg+'deg)';
+  const amount=SEG[i].amount, now=new Date(), until=new Date(now.getTime()+CONFIG.VALID_DAYS*864e5);
+  const res={name:lead.name, amount, code:makeCode(amount), won:now.toISOString(), until:until.toISOString()};
+  setTimeout(()=>{store.set(KEY,res); send('prize',{amount:res.amount,code:res.code,until:res.until}); showCert(res)}, reduce?900:5600);
+};
+
+function showCert(r){
+  $('cName').textContent=r.name;
+  $('cSum').textContent=fmt(r.amount)+' '+CONFIG.CURRENCY;
+  $('cWhat').textContent=CONFIG.PRIZE_LABEL;
+  $('cCode').textContent=r.code;
+  const d=new Date(r.until);
+  $('cDate').textContent='Дійсний до '+d.toLocaleDateString('uk-UA');
+  $('cNote').textContent='Збережіть промокод або зробіть скриншот. Менеджер '+CONFIG.BRAND+' зв’яжеться з вами найближчим часом.';
+  show(4);
+}
+
+$('copy').onclick=async()=>{
+  const t=$('cCode').textContent;
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Скопійовано ✓'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('cCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Виділено — натисніть Копіювати'}
+};
+}
+</script>
+</body>
+</html>
